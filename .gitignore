@@ -1,0 +1,18 @@
+# Local private configuration & secrets (NEVER commit!)
+config.local.json
+*.local.json
+.env
+.env.*
+.yxer/
+
+# Generated outputs & OS artifacts
+output/
+covers/
+scratch/
+*.png
+*.jpg
+*.jpeg
+*.mp4
+.DS_Store
+__pycache__/
+*.pyc

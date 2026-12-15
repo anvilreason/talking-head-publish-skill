@@ -1,0 +1,33 @@
+{
+  "_comment": "Copy this file to config.local.json (git-ignored) and fill in your own preferences. NEVER put API keys or passwords here — configure yxer API key via `yxer config init --api-key <YOUR_KEY>` (stored locally in ~/.yxer/config.json).",
+  "creatorNiche": "<YOUR_CREATOR_NICHE, e.g. AI 商业科技博主 / 效率工具 / 职场成长>",
+  "downloadsDir": "<YOUR_LOCAL_DOWNLOADS_DIR, e.g. ~/Downloads>",
+  "coverArchiveDir": "<YOUR_COVER_ARCHIVE_DIR, e.g. ./covers>",
+  "publish": {
+    "channel": "local",
+    "desktopAppName": "蚁小二4.0",
+    "defaultPlatforms": ["抖音", "小红书", "视频号", "快手", "哔哩哔哩"],
+    "immediatePublish": true,
+    "visibility": "public",
+    "declareOriginal": true,
+    "disallowDownload": true,
+    "xhsGroupName": "<YOUR_XHS_FAN_GROUP_NAME_OR_EMPTY>",
+    "canvaSync": false
+  },
+  "cover": {
+    "borderColor": "#67BBFB",
+    "textFill": "#FFE936",
+    "highlightFill": "#FF2620",
+    "fontFamily": "\"Noto Sans CJK SC Black\", \"Noto Sans SC\", \"Source Han Sans SC\", sans-serif",
+    "strokeWidth": 19,
+    "faceYVertical": "44%",
+    "faceYHorizontal": "62%",
+    "platformOrientations": {
+      "抖音": "vertical",
+      "小红书": "vertical",
+      "视频号": "vertical",
+      "快手": "vertical",
+      "哔哩哔哩": "horizontal"
+    }
+  }
+}
