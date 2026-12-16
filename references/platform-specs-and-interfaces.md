@@ -80,7 +80,7 @@ cp config.example.json config.local.json
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **知乎** | 4 GB | **横版 4:3** | 标题 `5 - 50` 字 / 描述 `1 - 500` 字 | 必填 `category`（查 `yxer query categories`）、`createType: 1` 原创、`pubType: 1` | 分类推荐选 `科技互联网` / `职场` 等垂直分类，吃透搜索与 AI 引用权重 |
 | **头条号** | 16 GB | **横版 4:3** | **标题 `1 - 30` 字** / 描述 `1 - 400` 字 | 必填 `tags`（`1 - 5` 个）、`visibleType: 0`、`pubType: 1`、`declaration: 1`（自行拍摄） | `declaration` 选 `9/10` 需精选权益，普通号用 `1` 或 `0` |
-| **企鹅号** | 4 GB | **横版 4:3** | 常规标题与描述 | 必填 `tags`（`1 - 10` 个）、必填级联 `category`（两级路径）、`pubType: 1` | `createType: 1` 需账号已开通 `video_original` 权益，未开通时设 `0`；覆盖腾讯新闻/QQ浏览器/腾讯视频 |
+| **企鹅号** | 4 GB | **横版 4:3** | 标题常规 / **描述严格 `<= 300` 字** | 必填 `tags`（`1 - 10` 个）、必填级联 `category`（两级路径）、`pubType: 1` | **重大避坑**：腾讯后端强制校验摘要 0 到 300 字（超限报 `-50313`）；`createType: 1` 需开通 `video_original` 权益否则设 `0` |
 | **新浪微博** | 2 GB（普通号） | 竖版 3:4 | 标题 `1 - 80` 字 / 描述 `1 - 2000` 字 | 必填 **`createType: 0`（原创！）**；按 `location-privilege` 填 `statement` | **重大避坑**：微博 `createType: 0` 才是原创；`statement_required=true` 时必填 `{"type":"no_annotation"}` 等动态选项 ID |
 | **搜狐视频** | 4 GB | **横版 4:3** | 标题必填 / 描述与 `tags` 可选 | `declaration: 0`、`pubType: 1` | Schema 简洁，标题精准包含搜索关键词即可 |
 | **百家号** | 4 GB | **横版主封面 `cover` + 竖版 `verticalCover`** | 标题 `1 - 30` 字 / **描述 `1 - 100` 字** | 必填 `description`、`pubType: 1`；支持 `tags`（`1 - 6` 个） | **重大避坑**：描述严格 `<= 100` 字；主封面 `cover` 上限 5 MB，可同时传入 `verticalCover` 双端适配；普通号省略 `first_exclusive_publish_v2` |

@@ -88,7 +88,7 @@ description: "口播视频封面自动制作与全网 11 大视频平台（抖�
    - **6 大全网搜索 / 资讯 / 社媒同步视频平台（严守各端字数、分类与声明 Schema）**：
      - **知乎**：标题 `5 - 50` 字（理性洞察/问题视角）+ 描述 `1 - 500` 字 + 必填 `category`（通过 `yxer query categories <id> --type video --record` 选 `科技互联网` 等垂直分类）+ `createType: 1` 原创；
      - **头条号**：标题 `1 - 30` 字（直击利益/反常识钩子）+ 描述 `1 - 400` 字 + 必填 `tags`（`1 - 5` 个精准 AI/商业标签）+ `declaration: 1`（自行拍摄）+ `visibleType: 0` + `pubType: 1`；
-     - **企鹅号**：标题 + 描述 + 必填 `tags`（`1 - 10` 个）+ 必填级联 `category`（通过 `yxer query categories <id> --type video --record` 选 `科技 -> 科技前沿 / 互联网` 等两级完整路径）+ `pubType: 1`（`createType: 1` 仅在账号开通 `video_original` 权益时启用，否则设 `0`）；
+     - **企鹅号**：标题 + **描述严格 `<= 300` 字以内**（腾讯后端接口强校验摘要 0 到 300 字，超限报 `-50313`）+ 必填 `tags`（`1 - 10` 个）+ 必填级联 `category`（通过 `yxer query categories <id> --type video --record` 选 `科技 -> 科技前沿 / 互联网` 等两级完整路径）+ `pubType: 1`（`createType: 1` 仅在账号开通 `video_original` 权益时启用，否则设 `0`）；
      - **新浪微博**：标题 `1 - 80` 字 + 描述 `1 - 2000` 字（末尾带 `#话题#` 微博双井号格式）+ **`createType: 0`（注意微博 `0` 为原创、`1` 为转载）** + 必先查询 `yxer query location-privilege <id>`，当 `statement_required == true` 时显式填写 `statement: {"type": "no_annotation"}`（或匹配选项 ID）；
      - **搜狐视频**：标题 + 描述 + `tags`（`3 - 6` 个）+ `declaration: 0` + `pubType: 1`；
      - **百家号**：标题 `1 - 30` 字 + 描述严格 **`1 - 100` 字以内**（极简核心卖点，切勿超百字导致校验失败）+ `tags`（`1 - 6` 个）+ `pubType: 1` + 同时传入横版 `cover` 与竖版 `verticalCover`（高权益首发 `first_exclusive_publish_v2` 仅在账号具备对应权限时填写，普通号省略）。
