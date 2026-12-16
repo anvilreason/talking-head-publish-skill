@@ -27,6 +27,8 @@
     "declareOriginal": true,
     "disallowDownload": true,
     "xhsGroupName": "<YOUR_XHS_FAN_GROUP_NAME_OR_EMPTY>",
+    "xhsMinIntervalHours": 24,
+    "xhsCoolingOffUntil": "",
     "canvaSync": false
   },
   "cover": {
