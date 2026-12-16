@@ -6,7 +6,22 @@
   "publish": {
     "channel": "local",
     "desktopAppName": "蚁小二4.0",
-    "defaultPlatforms": ["抖音", "小红书", "视频号", "快手", "哔哩哔哩"],
+    "defaultPlatforms": [
+      "抖音",
+      "小红书",
+      "视频号",
+      "快手",
+      "哔哩哔哩",
+      "知乎",
+      "头条号",
+      "企鹅号",
+      "新浪微博",
+      "搜狐视频",
+      "百家号"
+    ],
+    "companionArticlePlatforms": [
+      "CSDN"
+    ],
     "immediatePublish": true,
     "visibility": "public",
     "declareOriginal": true,
@@ -27,7 +42,14 @@
       "小红书": "vertical",
       "视频号": "vertical",
       "快手": "vertical",
-      "哔哩哔哩": "horizontal"
+      "新浪微博": "vertical",
+      "哔哩哔哩": "horizontal",
+      "知乎": "horizontal",
+      "头条号": "horizontal",
+      "企鹅号": "horizontal",
+      "搜狐视频": "horizontal",
+      "百家号": "both",
+      "CSDN": "horizontal"
     }
   }
 }
