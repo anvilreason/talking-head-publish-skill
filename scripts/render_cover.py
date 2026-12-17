@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """
-Parameterized Talking-Head Cover Renderer (Vertical 3:4 & Horizontal 4:3)
+Parameterized Talking-Head Cover Renderer
+Supports:
+  - vertical   : 3:4  (1080 x 1440) — Douyin, Xiaohongshu, WeChat Channels, Kuaishou, Weibo, Baijiahao vertical
+  - horizontal : 4:3  (1440 x 1080) — Zhihu, Toutiao, Penguin, Sohu, Baijiahao main, CSDN
+  - widescreen : 16:9 (1920 x 1080) — YouTube & Bilibili dedicated cover (bottom-right duration-badge safe)
 
 Generates high-CTR video covers matching a clean rounded-border + centered portrait +
 ultra-bold black-outlined yellow/red typography aesthetic using Chrome Headless + SVG.
@@ -55,13 +59,62 @@ def build_tspan_markup(text: str, highlight: str | None, fill: str, highlight_fi
     return "".join(out)
 
 
-def calc_font_size(text: str, base_size: int, max_chars_full: int, min_size: int = 92) -> int:
+def calc_font_size(text: str, base_size: int, max_chars_full: float, min_size: int = 92) -> int:
     # Weighted visual width: CJK = 1.0, ASCII/digits/dot = 0.62
     visual_len = sum(0.62 if ord(ch) < 128 else 1.0 for ch in text)
     if visual_len <= max_chars_full:
         return base_size
     scaled = int(base_size * (max_chars_full / visual_len))
     return max(min_size, scaled)
+
+
+def maybe_compress_cover(png_path: str, output_path: str, max_kb: int | None) -> str:
+    """Convert to JPEG if output_path ends with .jpg/.jpeg or exceeds max_kb."""
+    abs_out = os.path.abspath(output_path)
+    want_jpg = abs_out.lower().endswith((".jpg", ".jpeg"))
+    size_kb = os.path.getsize(png_path) / 1024.0
+
+    if not want_jpg and (max_kb is None or size_kb <= max_kb):
+        if os.path.abspath(png_path) != abs_out:
+            shutil.move(png_path, abs_out)
+        return abs_out
+
+    target_jpg = abs_out if want_jpg else os.path.splitext(abs_out)[0] + ".jpg"
+    sips = shutil.which("sips")
+
+    # Try Pillow first if available, else macOS sips
+    try:
+        from PIL import Image  # type: ignore
+
+        img = Image.open(png_path).convert("RGB")
+        for quality in (92, 86, 80, 74, 68):
+            img.save(target_jpg, format="JPEG", quality=quality, optimize=True)
+            if max_kb is None or (os.path.getsize(target_jpg) / 1024.0) <= max_kb:
+                break
+        if os.path.abspath(png_path) != target_jpg and os.path.exists(png_path):
+            os.remove(png_path)
+        return target_jpg
+    except ImportError:
+        pass
+
+    if sips:
+        for quality in ("92", "85", "78", "70"):
+            subprocess.run(
+                [sips, "-s", "format", "jpeg", "-s", "formatOptions", quality, png_path, "--out", target_jpg],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if max_kb is None or (os.path.getsize(target_jpg) / 1024.0) <= max_kb:
+                break
+        if os.path.abspath(png_path) != target_jpg and os.path.exists(png_path):
+            os.remove(png_path)
+        return target_jpg
+
+    # Fallback: keep PNG if neither Pillow nor sips is installed
+    if os.path.abspath(png_path) != abs_out:
+        shutil.move(png_path, abs_out)
+    return abs_out
 
 
 def render_cover(
@@ -78,8 +131,10 @@ def render_cover(
     stroke_width: int = 19,
     face_y_vertical: str = "44%",
     face_y_horizontal: str = "62%",
+    face_y_widescreen: str = "36%",
+    max_kb: int | None = None,
     chrome_path: str | None = None,
-) -> None:
+) -> dict:
     if not os.path.isfile(image_path):
         raise FileNotFoundError(f"Input image not found: {image_path}")
 
@@ -111,8 +166,21 @@ def render_cover(
         svg_texts = f"""
       <text x="44" y="164" text-anchor="start" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
       <text x="{inner_w - 44}" y="{inner_h - 62}" text-anchor="end" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
+    elif mode == "widescreen":
+        # Dedicated 16:9 cover for YouTube & Bilibili:
+        # Centered headlines keep >= 260px clear on both left/right edges,
+        # avoiding YouTube/Bilibili bottom-right duration badges AND Bilibili 16:10 PC crop.
+        width, height = 1920, 1080
+        border_px = 22
+        inner_w, inner_h = width - border_px * 2, height - border_px * 2
+        top_size = calc_font_size(top_text, base_size=156, max_chars_full=7.6)
+        bottom_size = calc_font_size(bottom_text, base_size=148, max_chars_full=7.6)
+        obj_pos = f"50% {face_y_widescreen}"
+        svg_texts = f"""
+      <text x="{inner_w // 2}" y="174" text-anchor="middle" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
+      <text x="{inner_w // 2}" y="{inner_h - 62}" text-anchor="middle" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
     else:
-        raise ValueError(f"Unsupported mode: {mode}. Use 'vertical' or 'horizontal'.")
+        raise ValueError(f"Unsupported mode: {mode}. Use 'vertical', 'horizontal', or 'widescreen'.")
 
     # Strict 1:1 square character proportion (NO scaleY vertical stretching!)
     html_content = f"""<!DOCTYPE html>
@@ -158,6 +226,9 @@ def render_cover(
         tmp.write(html_content)
         tmp_html = tmp.name
 
+    with tempfile.NamedTemporaryFile("wb", suffix=".png", delete=False) as tmp_png_f:
+        tmp_png = tmp_png_f.name
+
     try:
         subprocess.run(
             [
@@ -166,25 +237,47 @@ def render_cover(
                 "--disable-gpu",
                 "--hide-scrollbars",
                 f"--window-size={width},{height}",
-                f"--screenshot={os.path.abspath(output_path)}",
+                f"--screenshot={tmp_png}",
                 f"file://{tmp_html}",
             ],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+        final_path = maybe_compress_cover(tmp_png, output_path, max_kb=max_kb)
     finally:
         if os.path.exists(tmp_html):
             os.remove(tmp_html)
+        if os.path.exists(tmp_png) and os.path.abspath(tmp_png) != os.path.abspath(output_path):
+            try:
+                os.remove(tmp_png)
+            except OSError:
+                pass
+
+    return {
+        "ok": True,
+        "mode": mode,
+        "width": width,
+        "height": height,
+        "sizeBytes": os.path.getsize(final_path),
+        "output": os.path.abspath(final_path),
+    }
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render 3:4 vertical or 4:3 horizontal video cover.")
+    parser = argparse.ArgumentParser(
+        description="Render 3:4 vertical, 4:3 horizontal, or 16:9 widescreen (YouTube/Bilibili) video cover."
+    )
     parser.add_argument("--image", required=True, help="Path to portrait photo.")
     parser.add_argument("--top", required=True, help="Top headline text.")
     parser.add_argument("--bottom", required=True, help="Bottom headline text.")
-    parser.add_argument("--output", required=True, help="Output PNG path.")
-    parser.add_argument("--mode", choices=["vertical", "horizontal"], default="vertical", help="Cover orientation.")
+    parser.add_argument("--output", required=True, help="Output PNG or JPG path.")
+    parser.add_argument(
+        "--mode",
+        choices=["vertical", "horizontal", "widescreen"],
+        default="vertical",
+        help="Cover orientation: vertical (3:4), horizontal (4:3), or widescreen (16:9 for YouTube & Bilibili).",
+    )
     parser.add_argument("--highlight", default=None, help="Optional substring to highlight in red.")
     parser.add_argument("--config", default=None, help="Optional JSON config file (e.g. config.local.json).")
     parser.add_argument("--border-color", default=None)
@@ -194,6 +287,13 @@ def main() -> None:
     parser.add_argument("--stroke-width", type=int, default=None)
     parser.add_argument("--face-y-vertical", default=None)
     parser.add_argument("--face-y-horizontal", default=None)
+    parser.add_argument("--face-y-widescreen", default=None)
+    parser.add_argument(
+        "--max-kb",
+        type=int,
+        default=None,
+        help="Optional max file size in KB (e.g. 1950 for YouTube 2MB thumbnail limit; auto-converts to JPEG if exceeded).",
+    )
     parser.add_argument("--chrome", default=None)
     args = parser.parse_args()
 
@@ -202,7 +302,11 @@ def main() -> None:
         with open(args.config, "r", encoding="utf-8") as f:
             cover_cfg = json.load(f).get("cover", {})
 
-    render_cover(
+    effective_max_kb = args.max_kb
+    if effective_max_kb is None and args.mode == "widescreen":
+        effective_max_kb = cover_cfg.get("widescreenMaxKb", 1950)
+
+    result = render_cover(
         image_path=args.image,
         output_path=args.output,
         top_text=args.top,
@@ -216,9 +320,11 @@ def main() -> None:
         stroke_width=args.stroke_width or cover_cfg.get("strokeWidth", 19),
         face_y_vertical=args.face_y_vertical or cover_cfg.get("faceYVertical", "44%"),
         face_y_horizontal=args.face_y_horizontal or cover_cfg.get("faceYHorizontal", "62%"),
+        face_y_widescreen=args.face_y_widescreen or cover_cfg.get("faceYWidescreen", "36%"),
+        max_kb=effective_max_kb,
         chrome_path=args.chrome,
     )
-    print(json.dumps({"ok": True, "mode": args.mode, "output": os.path.abspath(args.output)}, ensure_ascii=False))
+    print(json.dumps(result, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -4,6 +4,21 @@
 
 ---
 
+## [v2.6.0] - 2026-12-16
+
+### Added & Improved
+- **新增 YouTube 为与抖音同等第一优先级的核心主战场（全矩阵升级为 12 视频平台 + CSDN 配套文章）**：
+  - 完整接入 `yxer` CLI `Youtube` 平台视频发布 Schema（`category: "28"` Science & Technology、`visible: "public"`、`license: "youtube"`、`embeddable: true`、`madeForKids: false`、256 GB 真 4K 原片无损直传、100 字符标题推荐 `45 - 65` 字符防截断、5000 字符 SEO 描述支持章节时间戳与 GitHub/延伸链接、中英双语 `tags`）；
+  - 纳入全链路物理隔离规范：YouTube 完全不受小红书禁外链/20 字/24h 限制，独立释放长尾搜索与开放转化红利。
+- **【P0 新增】双画幅成片硬路由与 `ffprobe` 上传前核验门禁**：
+  - 明确 **`16:9` 横屏原片/成片专发 YouTube 与哔哩哔哩**，**`4:5` 竖屏成片发其他全部 10 个视频平台（抖音、小红书、微信视频号、快手、知乎、头条号、企鹅号、新浪微博、搜狐视频、百家号）**；
+  - 新增 `publish.videoAspectRouting` 配置与发前 `ffprobe` 宽高比核验，严防混发。
+- **【封面升级】YouTube + 哔哩哔哩专属 `16:9` 宽屏封面 vs 其他平台常规封面**：
+  - `scripts/render_cover.py` 新增 **`--mode widescreen`**（`1920 × 1080`，16:9）：文字居中留白 `>= 260px` 自动避开 YouTube/B 站右下角视频时长角标与 B 站 PC 16:10 边缘裁切；内置 `--max-kb`（`widescreen` 默认 `1950` KB 自动优化）严守 YouTube 2 MB 缩略图上限；
+  - **YouTube + 哔哩哔哩**统一使用专属 `16:9` 宽屏封面，其他平台继续沿用常规封面规格（竖版 `3:4` / 横版 `4:3` / 百家号双封面）。
+
+---
+
 ## [v2.5.0] - 2026-12-16
 
 ### Added & Improved
