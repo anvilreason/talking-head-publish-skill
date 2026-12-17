@@ -110,6 +110,18 @@ talking-head-publish-skill/
 - **写稿**：[talking-head-script-skill](https://github.com/anvilreason/talking-head-script-skill) — 口播文案撰写 Skill
 - **精剪**：[talking-head-cut-skill](https://github.com/anvilreason/talking-head-cut-skill) — ChatCut 口播精剪与动效 Skill
 - **分发**：**talking-head-publish-skill**（本仓库）— 封面自动制作与多平台自动化分发 Skill
+- **桌面自动化**：[ReaDive](https://github.com/anvilreason/ReaDive) — 跨平台开源语音与视觉控电脑 AI 助手（国内免翻墙版 + 原生 MCP Server）
+
+---
+
+## 加入交流 · 孙睿彤 AI 创业俱乐部（2026 - 2027）
+
+> 一个人闷头摸索很慢，一群实践者每天交流才走得更远。  
+> 使用本 Skill 做封面/多平台分发遇到问题，或想高频交流 **AI 与自媒体 / AI 内容生产 / Codex · Claude · Gemini 实战 / 一人公司与 AI OPC**，欢迎扫码添加微信（备注 **「俱乐部」** 咨询入群）：
+
+<p align="center">
+  <img src="./assets/ai-club-poster.jpg" alt="孙睿彤 AI 创业俱乐部 2026-2027 扫码加微信" width="460" />
+</p>
 
 ---
 
