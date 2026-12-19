@@ -172,7 +172,7 @@ def render_cover(
     if mode == "vertical":
         # 3:4 (1080x1440) strict top/bottom UI safe zones (v2.7.0):
         # - Reserve top 16% (~230px outer) to clear pinned badges (置顶 / 图文 / 合集).
-        # - Reserve bottom 16% (~230px outer) to clear play counts / like counters (▷ 13.5万).
+        # - Reserve bottom 16% (~230px outer) to clear play counts / like counters (e.g. ▷ 1.2万).
         # - Keep headlines strictly within vertical 16% - 84% band; leave 6% left/right padding.
         width, height = 1080, 1440
         border_px = 20
