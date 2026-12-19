@@ -117,6 +117,28 @@ def maybe_compress_cover(png_path: str, output_path: str, max_kb: int | None) ->
     return abs_out
 
 
+def build_safe_zone_svg(mode: str, border_px: int, inner_w: int, inner_h: int, width: int, height: int) -> str:
+    """Optional visual debug overlay highlighting reserved top/bottom UI safe zones."""
+    if mode == "vertical":
+        top_outer, bot_outer = int(height * 0.16), int(height * 0.16)
+        top_y = max(0, top_outer - border_px)
+        bot_y = min(inner_h, inner_h - max(0, bot_outer - border_px))
+        return f"""
+      <rect x="0" y="0" width="{inner_w}" height="{top_y}" fill="rgba(255,40,40,0.22)" stroke="#FF4444" stroke-dasharray="14 8" stroke-width="3"/>
+      <text x="24" y="{max(36, top_y - 16)}" fill="#FFFFFF" font-size="30" font-weight="700">TOP 16% SAFE ZONE（避开置顶/角标）</text>
+      <rect x="0" y="{bot_y}" width="{inner_w}" height="{inner_h - bot_y}" fill="rgba(255,40,40,0.22)" stroke="#FF4444" stroke-dasharray="14 8" stroke-width="3"/>
+      <text x="24" y="{bot_y + 44}" fill="#FFFFFF" font-size="30" font-weight="700">BOTTOM 16% SAFE ZONE（避开播放量/赞数）</text>"""
+    top_pct = 0.10
+    bot_pct = 0.13 if mode == "widescreen" else 0.12
+    top_y = max(0, int(height * top_pct) - border_px)
+    bot_y = min(inner_h, inner_h - max(0, int(height * bot_pct) - border_px))
+    return f"""
+      <rect x="0" y="0" width="{inner_w}" height="{top_y}" fill="rgba(255,40,40,0.22)" stroke="#FF4444" stroke-dasharray="14 8" stroke-width="3"/>
+      <text x="24" y="{max(34, top_y - 12)}" fill="#FFFFFF" font-size="26" font-weight="700">TOP {int(top_pct * 100)}% SAFE ZONE</text>
+      <rect x="0" y="{bot_y}" width="{inner_w}" height="{inner_h - bot_y}" fill="rgba(255,40,40,0.22)" stroke="#FF4444" stroke-dasharray="14 8" stroke-width="3"/>
+      <text x="24" y="{bot_y + 38}" fill="#FFFFFF" font-size="26" font-weight="700">BOTTOM {int(bot_pct * 100)}% SAFE ZONE</text>"""
+
+
 def render_cover(
     image_path: str,
     output_path: str,
@@ -134,6 +156,7 @@ def render_cover(
     face_y_widescreen: str = "36%",
     max_kb: int | None = None,
     chrome_path: str | None = None,
+    debug_safe_zone: bool = False,
 ) -> dict:
     if not os.path.isfile(image_path):
         raise FileNotFoundError(f"Input image not found: {image_path}")
@@ -147,40 +170,49 @@ def render_cover(
     bottom_markup = build_tspan_markup(bottom_text, highlight, text_fill, highlight_fill)
 
     if mode == "vertical":
+        # 3:4 (1080x1440) strict top/bottom UI safe zones (v2.7.0):
+        # - Reserve top 16% (~230px outer) to clear pinned badges (置顶 / 图文 / 合集).
+        # - Reserve bottom 16% (~230px outer) to clear play counts / like counters (▷ 13.5万).
+        # - Keep headlines strictly within vertical 16% - 84% band; leave 6% left/right padding.
         width, height = 1080, 1440
         border_px = 20
         inner_w, inner_h = width - border_px * 2, height - border_px * 2
-        top_size = calc_font_size(top_text, base_size=148, max_chars_full=6.2)
-        bottom_size = calc_font_size(bottom_text, base_size=140, max_chars_full=6.5)
+        top_size = calc_font_size(top_text, base_size=136, max_chars_full=6.8)
+        bottom_size = calc_font_size(bottom_text, base_size=132, max_chars_full=7.0)
         obj_pos = f"50% {face_y_vertical}"
         svg_texts = f"""
-      <text x="{inner_w // 2}" y="164" text-anchor="middle" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
-      <text x="{inner_w // 2}" y="{inner_h - 66}" text-anchor="middle" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
+      <text x="{inner_w // 2}" y="342" text-anchor="middle" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
+      <text x="{inner_w // 2}" y="{inner_h - 252}" text-anchor="middle" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
     elif mode == "horizontal":
+        # 4:3 (1440x1080) strict safe zones (v2.7.0):
+        # - Reserve top >= 10% and bottom >= 12% to clear corner tags and duration/play badges.
         width, height = 1440, 1080
         border_px = 22
         inner_w, inner_h = width - border_px * 2, height - border_px * 2
-        top_size = calc_font_size(top_text, base_size=144, max_chars_full=6.8)
-        bottom_size = calc_font_size(bottom_text, base_size=144, max_chars_full=6.8)
+        top_size = calc_font_size(top_text, base_size=130, max_chars_full=7.4)
+        bottom_size = calc_font_size(bottom_text, base_size=130, max_chars_full=7.4)
         obj_pos = f"50% {face_y_horizontal}"
         svg_texts = f"""
-      <text x="44" y="164" text-anchor="start" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
-      <text x="{inner_w - 44}" y="{inner_h - 62}" text-anchor="end" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
+      <text x="64" y="210" text-anchor="start" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
+      <text x="{inner_w - 64}" y="{inner_h - 144}" text-anchor="end" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
     elif mode == "widescreen":
-        # Dedicated 16:9 cover for YouTube & Bilibili:
-        # Centered headlines keep >= 260px clear on both left/right edges,
-        # avoiding YouTube/Bilibili bottom-right duration badges AND Bilibili 16:10 PC crop.
+        # Dedicated 16:9 cover for YouTube & Bilibili (v2.7.0):
+        # - Reserve top >= 10% and bottom >= 13% for hover pills / progress bar / duration badge.
+        # - Centered headlines keep >= 260px clear on both left/right edges for 16:10 PC crop.
         width, height = 1920, 1080
         border_px = 22
         inner_w, inner_h = width - border_px * 2, height - border_px * 2
-        top_size = calc_font_size(top_text, base_size=156, max_chars_full=7.6)
-        bottom_size = calc_font_size(bottom_text, base_size=148, max_chars_full=7.6)
+        top_size = calc_font_size(top_text, base_size=142, max_chars_full=7.8)
+        bottom_size = calc_font_size(bottom_text, base_size=138, max_chars_full=7.8)
         obj_pos = f"50% {face_y_widescreen}"
         svg_texts = f"""
-      <text x="{inner_w // 2}" y="174" text-anchor="middle" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
-      <text x="{inner_w // 2}" y="{inner_h - 62}" text-anchor="middle" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
+      <text x="{inner_w // 2}" y="218" text-anchor="middle" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
+      <text x="{inner_w // 2}" y="{inner_h - 150}" text-anchor="middle" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
     else:
         raise ValueError(f"Unsupported mode: {mode}. Use 'vertical', 'horizontal', or 'widescreen'.")
+
+    if debug_safe_zone:
+        svg_texts = build_safe_zone_svg(mode, border_px, inner_w, inner_h, width, height) + svg_texts
 
     # Strict 1:1 square character proportion (NO scaleY vertical stretching!)
     html_content = f"""<!DOCTYPE html>
@@ -295,6 +327,11 @@ def main() -> None:
         help="Optional max file size in KB (e.g. 1950 for YouTube 2MB thumbnail limit; auto-converts to JPEG if exceeded).",
     )
     parser.add_argument("--chrome", default=None)
+    parser.add_argument(
+        "--debug-safe-zone",
+        action="store_true",
+        help="Draw dashed red top/bottom UI safe-zone overlays for visual verification.",
+    )
     args = parser.parse_args()
 
     cover_cfg = {}
@@ -323,6 +360,7 @@ def main() -> None:
         face_y_widescreen=args.face_y_widescreen or cover_cfg.get("faceYWidescreen", "36%"),
         max_kb=effective_max_kb,
         chrome_path=args.chrome,
+        debug_safe_zone=args.debug_safe_zone,
     )
     print(json.dumps(result, ensure_ascii=False))
 
