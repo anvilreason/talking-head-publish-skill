@@ -4,7 +4,7 @@
 >
 > 一套经过一线真实多平台发片打磨的 Agent Skill——覆盖 **YouTube + B 站专属 16:9 宽屏封面与常规 3:4 竖版 / 4:3 横版封面自动渲染（含百家号横竖双封面）**、**双画幅视频硬路由（16:9 专发 YouTube + B 站，4:5 发其余 10 平台）**、**Canva（可画）可选同步**、**12 大视频平台 + CSDN 实时上升热点、SEO 关键词与官方流量扶持标签独立调研**、**真 4K 分平台无损画质保护**，以及基于 **蚁小二 `yxer` CLI** 的本地客户端安全校验发布闭环。
 
-![Version](https://img.shields.io/badge/version-v2.7.0-black)
+![Version](https://img.shields.io/badge/version-v2.9.0-black)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Format](https://img.shields.io/badge/format-Agent%20Skill%20(SKILL.md)-green)
 
@@ -30,7 +30,8 @@
 | **2. 双画幅视频硬路由 + 13 平台爆款标题与实时标签** | **强制双画幅硬路由（上传前 `ffprobe` 验真）**：**`16:9` 横屏原片/成片专发 YouTube 与哔哩哔哩**，**`4:5` 竖屏成片发其他全部 10 个视频平台**，严禁混发；**YouTube 与抖音并列第一优先级**，内置三轨爆款标题公式 + **全矩阵 12 平台实时 `yxer` 官方扶持池/SEO 热搜标签 SOP**；**严禁正文空白**（小红书必写 100 - 200 字独立正文）+ **描述词遇 `1、2、3、4` 强制自动换行防折叠**（HTML 独立 `<p>` + `<p><br></p>`，纯文本 `\n\n`）；CSDN 支持口播稿精修文章同步 |
 | **3. 真 4K 分平台无损直传** | **绝不一刀切降画质**：YouTube（256 GB，16:9 4K）、哔哩哔哩（8/16 GB，16:9 4K）、抖音（8 GB，4:5 4K）、小红书/快手（10 GB）、头条号（16 GB）、知乎/企鹅号/百家号/搜狐视频（4 GB）上限内 100% 原始高清直传；仅超 2 GB 时才为微信视频号/新浪微博普通号单独转码，绝不连累其他平台 |
 | **4. 全链路分平台物理隔离、小红书独立沙箱与安全门禁** | **绝不拿最严平台限制一刀切拖累其他平台**：封面、标题、话题、正文、置顶首评、CTA 引流与发布频率全部按平台独立决策——小红书独立执行严审沙箱（封面/标题/话题/正文/首评零硬引流与扣字领资料、禁竞品词/`#AI副业`/`#AI变现`/`🛰️`、必要时单独出安全封面、14 天冷静期暂停群挂载、`>= 24h` 单日最多 1 条）；抖音/视频号（挂公众号）/B 站/知乎/CSDN（放 GitHub）各自放开合法承接；外加素材零外链 URL 兜底自检与蚁小二 `yxer` CLI 审阅门禁 |
-| **5. 三层隐私安全隔离** | 公开仓库 0 账号、0 路径、0 API Key；个人偏好放 `.gitignore` 忽略的 `config.local.json`；蚁小二 API Key 独立保存在 `$HOME/.yxer/config.json`，Canva 授权由宿主 OAuth 独立托管 |
+| **5. 多账号内容类型物理隔离与 AI 图文专号分发（v2.9.0）** | 支持同平台多账号严格分流（`videoPlatformAccountOverrides` + `imageOnlyAccounts`）：视频任务严禁触碰图文专号；AI 写真图文专号按小红书真人实拍网感标题 + 出图参数/服装场景光线约束正文 + 调性契合实时标签 + `declaration: 2` + 原生 `scheduledTime` 每日定时排期分发 |
+| **6. 三层隐私安全隔离** | 公开仓库 0 账号、0 路径、0 API Key；个人偏好放 `.gitignore` 忽略的 `config.local.json`；蚁小二 API Key 独立保存在 `$HOME/.yxer/config.json`，Canva 授权由宿主 OAuth 独立托管 |
 
 ---
 

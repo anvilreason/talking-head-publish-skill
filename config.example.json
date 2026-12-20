@@ -55,7 +55,34 @@
     "xhsGroupName": "<YOUR_XHS_FAN_GROUP_NAME_OR_EMPTY>",
     "xhsMinIntervalHours": 24,
     "xhsCoolingOffUntil": "",
-    "canvaSync": false
+    "canvaSync": false,
+    "accountIsolation": {
+      "videoPlatformAccountOverrides": {
+        "小红书": {
+          "accountName": "<YOUR_MAIN_VIDEO_XHS_ACCOUNT_NAME>",
+          "accountId": "<YOUR_MAIN_VIDEO_XHS_ACCOUNT_ID>"
+        }
+      },
+      "imageOnlyAccounts": [
+        {
+          "platform": "小红书",
+          "accountName": "<YOUR_AI_IMAGE_ONLY_ACCOUNT_NAME>",
+          "accountId": "<YOUR_AI_IMAGE_ONLY_ACCOUNT_ID>",
+          "allowedPublishTypes": [
+            "imageText"
+          ],
+          "forbiddenPublishTypes": [
+            "video",
+            "article",
+            "audio"
+          ],
+          "contentSource": "Nano Banana 3",
+          "triggerPolicy": "仅在有图片且用户主动告知文件与目录位置时才发布；所有视频任务严禁触碰此账号",
+          "declaration": 2,
+          "defaultScheduleTime": "08:00"
+        }
+      ]
+    }
   },
   "cover": {
     "borderColor": "#67BBFB",

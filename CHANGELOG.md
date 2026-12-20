@@ -4,6 +4,15 @@
 
 ---
 
+## [v2.9.0] - 2026-12-20
+
+### Added & Improved
+- **新增「多账号内容类型物理隔离（视频主号 vs AI 图文专号）与 AI 写真图文分发规范」**：
+  - 在 `config.example.json` 中新增 `publish.accountIsolation`（`videoPlatformAccountOverrides` 与 `imageOnlyAccounts`），当同平台授权多个账号时强制隔离内容类型：**一切视频分发任务自动锁定视频主号，严禁触碰图文专号**；图文专号仅支持 `imageText`，且仅在用户主动告知待发图片与目录位置时才触发；
+  - 固化 **AI 创作图文（如 Nano Banana 3 写真/设计图）小红书分发标准**：真实人类博主实拍感短标题（`<= 20` 字，可自由决定是否提及 AI 工具）、参数与约束条件复盘式正文（融入分辨率/画幅/锁脸策略及服装/场景/光线约束）、调性契合的实时话题标签、`declaration: 2`（含 AI 合成内容）合规声明，以及基于 `scheduledTime` 的多套图每日定时排期。
+
+---
+
 ## [v2.8.0] - 2026-12-20
 
 ### Added & Improved
