@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """
-Parameterized Talking-Head Cover Renderer
+Parameterized Talking-Head Cover Renderer (v2.10.0)
 Supports:
   - vertical   : 3:4  (1080 x 1440) — Douyin, Xiaohongshu, WeChat Channels, Kuaishou, Weibo, Baijiahao vertical
   - horizontal : 4:3  (1440 x 1080) — Zhihu, Toutiao, Penguin, Sohu, Baijiahao main, CSDN
-  - widescreen : 16:9 (1920 x 1080) — YouTube & Bilibili dedicated cover (bottom-right duration-badge safe)
+  - widescreen : 16:9 (1920 x 1080) — YouTube & Bilibili dedicated cover (centered headlines, 36px top/bottom gap)
 
-Generates high-CTR video covers matching a clean rounded-border + centered portrait +
-ultra-bold black-outlined yellow/red typography aesthetic using Chrome Headless + SVG.
-
-Privacy-safe by design: contains zero hardcoded user paths, names, or credentials.
+Design guarantees (v2.10.0):
+  - 100% native sharp photo background (NEVER blurs, pads, or dims the headline area).
+  - Strict horizontal subject centering (50%) and headroom-preserving default vertical framing (~1 fist above head + upper body).
+  - Strict 1:1 square typography proportion (Noto Sans CJK SC Black) with thick black outline.
+  - Privacy-safe by design: zero hardcoded user paths, names, or credentials.
 """
 
 import argparse
@@ -118,18 +119,23 @@ def maybe_compress_cover(png_path: str, output_path: str, max_kb: int | None) ->
 
 
 def build_safe_zone_svg(mode: str, border_px: int, inner_w: int, inner_h: int, width: int, height: int) -> str:
-    """Optional visual debug overlay highlighting reserved top/bottom UI safe zones."""
+    """Optional visual debug overlay highlighting reference border/badge guides."""
     if mode == "vertical":
-        top_outer, bot_outer = int(height * 0.16), int(height * 0.16)
-        top_y = max(0, top_outer - border_px)
-        bot_y = min(inner_h, inner_h - max(0, bot_outer - border_px))
+        top_y = 36
+        bot_y = inner_h - 160
         return f"""
       <rect x="0" y="0" width="{inner_w}" height="{top_y}" fill="rgba(255,40,40,0.22)" stroke="#FF4444" stroke-dasharray="14 8" stroke-width="3"/>
-      <text x="24" y="{max(36, top_y - 16)}" fill="#FFFFFF" font-size="30" font-weight="700">TOP 16% SAFE ZONE（避开置顶/角标）</text>
+      <text x="24" y="{top_y + 32}" fill="#FFFFFF" font-size="26" font-weight="700">TOP 36px GAP（3:4 实测黄金顶距）</text>
       <rect x="0" y="{bot_y}" width="{inner_w}" height="{inner_h - bot_y}" fill="rgba(255,40,40,0.22)" stroke="#FF4444" stroke-dasharray="14 8" stroke-width="3"/>
-      <text x="24" y="{bot_y + 44}" fill="#FFFFFF" font-size="30" font-weight="700">BOTTOM 16% SAFE ZONE（避开播放量/赞数）</text>"""
-    top_pct = 0.10
-    bot_pct = 0.13 if mode == "widescreen" else 0.12
+      <text x="24" y="{bot_y + 44}" fill="#FFFFFF" font-size="26" font-weight="700">BOTTOM 12.85%（避开播放量角标）</text>"""
+    if mode == "widescreen":
+        gap = 36
+        return f"""
+      <rect x="0" y="0" width="{inner_w}" height="{gap}" fill="rgba(255,40,40,0.22)" stroke="#FF4444" stroke-dasharray="14 8" stroke-width="3"/>
+      <text x="24" y="{gap + 30}" fill="#FFFFFF" font-size="24" font-weight="700">TOP 36px GAP（居中对齐，对齐 3:4 上距）</text>
+      <rect x="0" y="{inner_h - gap}" width="{inner_w}" height="{gap}" fill="rgba(255,40,40,0.22)" stroke="#FF4444" stroke-dasharray="14 8" stroke-width="3"/>
+      <text x="24" y="{inner_h - gap - 12}" fill="#FFFFFF" font-size="24" font-weight="700">BOTTOM 36px GAP（居中对齐，最大化露上半身）</text>"""
+    top_pct, bot_pct = 0.10, 0.12
     top_y = max(0, int(height * top_pct) - border_px)
     bot_y = min(inner_h, inner_h - max(0, int(height * bot_pct) - border_px))
     return f"""
@@ -151,9 +157,9 @@ def render_cover(
     highlight_fill: str = "#FF2620",
     font_family: str = '"Noto Sans CJK SC Black", "Noto Sans SC", "Source Han Sans SC", sans-serif',
     stroke_width: int = 19,
-    face_y_vertical: str = "44%",
-    face_y_horizontal: str = "62%",
-    face_y_widescreen: str = "36%",
+    face_y_vertical: str = "24%",
+    face_y_horizontal: str = "22%",
+    face_y_widescreen: str = "22%",
     max_kb: int | None = None,
     chrome_path: str | None = None,
     debug_safe_zone: bool = False,
@@ -169,22 +175,74 @@ def render_cover(
     top_markup = build_tspan_markup(top_text, highlight, text_fill, highlight_fill)
     bottom_markup = build_tspan_markup(bottom_text, highlight, text_fill, highlight_fill)
 
+    headline_fit_script = ""
     if mode == "vertical":
-        # 3:4 (1080x1440) strict top/bottom UI safe zones (v2.7.0):
-        # - Reserve top 16% (~230px outer) to clear pinned badges (置顶 / 图文 / 合集).
-        # - Reserve bottom 16% (~230px outer) to clear play counts / like counters (e.g. ▷ 1.2万).
-        # - Keep headlines strictly within vertical 16% - 84% band; leave 6% left/right padding.
+        # 3:4 (1080x1440) Douyin-grid calibrated golden ratio (v2.10.0):
+        # - Top headline inked outline strictly 36px below top inner blue border (~4.7% outer top).
+        # - Bottom headline inked outline bottom at ~12.85% from outer bottom (160px inner gap, clears Douyin play badge).
+        # - Both headlines dynamically scale font-size via live SVG getBBox() to span full width (24px side margin),
+        #   preserving exact font family & 1:1 square glyph proportion with proportional black outline.
         width, height = 1080, 1440
         border_px = 20
         inner_w, inner_h = width - border_px * 2, height - border_px * 2
-        top_size = calc_font_size(top_text, base_size=136, max_chars_full=6.8)
-        bottom_size = calc_font_size(bottom_text, base_size=132, max_chars_full=7.0)
+        top_size = calc_font_size(top_text, base_size=140, max_chars_full=6.8)
+        bottom_size = calc_font_size(bottom_text, base_size=140, max_chars_full=7.0)
         obj_pos = f"50% {face_y_vertical}"
         svg_texts = f"""
-      <text x="{inner_w // 2}" y="342" text-anchor="middle" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
-      <text x="{inner_w // 2}" y="{inner_h - 252}" text-anchor="middle" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
+      <text id="topText" x="{inner_w // 2}" y="180" text-anchor="middle" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="1">{top_markup}</text>
+      <text id="botText" x="{inner_w // 2}" y="{inner_h - 190}" text-anchor="middle" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
+        headline_fit_script = f"""
+  <script>
+    (function fitVerticalHeadlines() {{
+      const innerW = {inner_w};
+      const innerH = {inner_h};
+      const sidePad = 24;
+      const maxSize = 210;
+      const minSize = 68;
+
+      function fitWidth(el) {{
+        let size = 140;
+        for (let i = 0; i < 4; i++) {{
+          const sw = Math.max(14, Math.min(26, Math.round(size * 0.14)));
+          el.setAttribute('font-size', String(size));
+          el.setAttribute('stroke-width', String(sw));
+          const bbox = el.getBBox();
+          const targetW = innerW - sidePad * 2 - sw;
+          if (bbox.width > 0) {{
+            size = Math.max(minSize, Math.min(maxSize, Math.floor(size * (targetW / bbox.width))));
+          }}
+        }}
+        const finalSw = Math.max(14, Math.min(26, Math.round(size * 0.14)));
+        el.setAttribute('font-size', String(size));
+        el.setAttribute('stroke-width', String(finalSw));
+        return {{ size, sw: finalSw }};
+      }}
+
+      // Top headline: 36px black-outline gap below top inner blue border (~4.72% outer top)
+      const topEl = document.getElementById('topText');
+      if (topEl) {{
+        const topFit = fitWidth(topEl);
+        const topBox = topEl.getBBox();
+        const curY = parseFloat(topEl.getAttribute('y'));
+        const inkedTop = topBox.y + topFit.size * 0.30 - topFit.sw / 2;
+        const desiredTopGap = 36;
+        topEl.setAttribute('y', String(Math.round(curY + (desiredTopGap - inkedTop))));
+      }}
+
+      // Bottom headline: inked bottom outline at ~12.85% from outer bottom (160px inner gap)
+      const botEl = document.getElementById('botText');
+      if (botEl) {{
+        const botFit = fitWidth(botEl);
+        const botBox = botEl.getBBox();
+        const curY = parseFloat(botEl.getAttribute('y'));
+        const inkedBottom = botBox.y + botBox.height - botFit.size * 0.16 + botFit.sw / 2;
+        const desiredBottomGap = 160;
+        botEl.setAttribute('y', String(Math.round(curY + ((innerH - desiredBottomGap) - inkedBottom))));
+      }}
+    }})();
+  </script>"""
     elif mode == "horizontal":
-        # 4:3 (1440x1080) strict safe zones (v2.7.0):
+        # 4:3 (1440x1080) centered subject with headroom & upper body (v2.10.0):
         # - Reserve top >= 10% and bottom >= 12% to clear corner tags and duration/play badges.
         width, height = 1440, 1080
         border_px = 22
@@ -196,25 +254,77 @@ def render_cover(
       <text x="64" y="210" text-anchor="start" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
       <text x="{inner_w - 64}" y="{inner_h - 144}" text-anchor="end" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
     elif mode == "widescreen":
-        # Dedicated 16:9 cover for YouTube & Bilibili (v2.7.0):
-        # - Reserve top >= 10% and bottom >= 13% for hover pills / progress bar / duration badge.
-        # - Centered headlines keep >= 260px clear on both left/right edges for 16:10 PC crop.
+        # Dedicated 16:9 cover for YouTube & Bilibili (v2.10.0 Scheme A unified standard):
+        # - Subject strictly horizontally centered (50%), exposing upper body with ~1-fist headroom.
+        # - Both top and bottom headlines horizontally CENTERED with >= 260px side clearance.
+        # - Both top and bottom headlines locked to exact 36px inked-outline gap from top/bottom inner blue border
+        #   (matching 3:4 vertical top gap, maximizing clean center space for the portrait).
         width, height = 1920, 1080
         border_px = 22
         inner_w, inner_h = width - border_px * 2, height - border_px * 2
-        top_size = calc_font_size(top_text, base_size=142, max_chars_full=7.8)
-        bottom_size = calc_font_size(bottom_text, base_size=138, max_chars_full=7.8)
+        top_size = calc_font_size(top_text, base_size=142, max_chars_full=8.0)
+        bottom_size = calc_font_size(bottom_text, base_size=138, max_chars_full=8.5)
         obj_pos = f"50% {face_y_widescreen}"
         svg_texts = f"""
-      <text x="{inner_w // 2}" y="218" text-anchor="middle" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
-      <text x="{inner_w // 2}" y="{inner_h - 150}" text-anchor="middle" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
+      <text id="topText" x="{inner_w // 2}" y="180" text-anchor="middle" class="headline" font-size="{top_size}" stroke-width="{stroke_width}" letter-spacing="2">{top_markup}</text>
+      <text id="botText" x="{inner_w // 2}" y="{inner_h - 80}" text-anchor="middle" class="headline" font-size="{bottom_size}" stroke-width="{stroke_width}" letter-spacing="1">{bottom_markup}</text>"""
+        headline_fit_script = f"""
+  <script>
+    (function fitWidescreenHeadlines() {{
+      const innerW = {inner_w};
+      const innerH = {inner_h};
+      const sidePad = 260;
+      const desiredGap = 36;
+      const minSize = 84;
+
+      function clampWidth(el, initSize) {{
+        let size = initSize;
+        for (let i = 0; i < 4; i++) {{
+          const sw = Math.max(14, Math.min(24, Math.round(size * 0.135)));
+          el.setAttribute('font-size', String(size));
+          el.setAttribute('stroke-width', String(sw));
+          const bbox = el.getBBox();
+          const maxW = innerW - sidePad * 2 - sw;
+          if (bbox.width > maxW && bbox.width > 0) {{
+            size = Math.max(minSize, Math.floor(size * (maxW / bbox.width)));
+          }} else {{
+            break;
+          }}
+        }}
+        const finalSw = Math.max(14, Math.min(24, Math.round(size * 0.135)));
+        el.setAttribute('font-size', String(size));
+        el.setAttribute('stroke-width', String(finalSw));
+        return {{ size, sw: finalSw }};
+      }}
+
+      // Top headline: centered, inked top strictly 36px below top inner blue border
+      const topEl = document.getElementById('topText');
+      if (topEl) {{
+        const topFit = clampWidth(topEl, {top_size});
+        const topBox = topEl.getBBox();
+        const curY = parseFloat(topEl.getAttribute('y'));
+        const inkedTop = topBox.y + topFit.size * 0.30 - topFit.sw / 2;
+        topEl.setAttribute('y', String(Math.round(curY + (desiredGap - inkedTop))));
+      }}
+
+      // Bottom headline: centered, inked bottom strictly 36px above bottom inner blue border
+      const botEl = document.getElementById('botText');
+      if (botEl) {{
+        const botFit = clampWidth(botEl, {bottom_size});
+        const botBox = botEl.getBBox();
+        const curY = parseFloat(botEl.getAttribute('y'));
+        const inkedBottom = botBox.y + botBox.height - botFit.size * 0.16 + botFit.sw / 2;
+        botEl.setAttribute('y', String(Math.round(curY + ((innerH - desiredGap) - inkedBottom))));
+      }}
+    }})();
+  </script>"""
     else:
         raise ValueError(f"Unsupported mode: {mode}. Use 'vertical', 'horizontal', or 'widescreen'.")
 
     if debug_safe_zone:
         svg_texts = build_safe_zone_svg(mode, border_px, inner_w, inner_h, width, height) + svg_texts
 
-    # Strict 1:1 square character proportion (NO scaleY vertical stretching!)
+    # Strict 1:1 square character proportion (NO scaleY vertical stretching, ZERO background blur!)
     html_content = f"""<!DOCTYPE html>
 <html>
 <head>
@@ -247,7 +357,7 @@ def render_cover(
     <img class="photo" src="data:{mime};base64,{b64}" />
     <svg class="overlay" viewBox="0 0 {inner_w} {inner_h}" xmlns="http://www.w3.org/2000/svg">{svg_texts}
     </svg>
-  </div>
+  </div>{headline_fit_script}
 </body>
 </html>
 """
@@ -300,7 +410,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Render 3:4 vertical, 4:3 horizontal, or 16:9 widescreen (YouTube/Bilibili) video cover."
     )
-    parser.add_argument("--image", required=True, help="Path to portrait photo.")
+    parser.add_argument("--image", required=True, help="Path to portrait photo (must be beauty-graded, eyes open, natural expression, headroom preserved).")
     parser.add_argument("--top", required=True, help="Top headline text.")
     parser.add_argument("--bottom", required=True, help="Bottom headline text.")
     parser.add_argument("--output", required=True, help="Output PNG or JPG path.")
@@ -330,7 +440,7 @@ def main() -> None:
     parser.add_argument(
         "--debug-safe-zone",
         action="store_true",
-        help="Draw dashed red top/bottom UI safe-zone overlays for visual verification.",
+        help="Draw dashed red top/bottom UI guide overlays for visual verification.",
     )
     args = parser.parse_args()
 
@@ -355,9 +465,9 @@ def main() -> None:
         highlight_fill=args.highlight_fill or cover_cfg.get("highlightFill", "#FF2620"),
         font_family=args.font_family or cover_cfg.get("fontFamily", '"Noto Sans CJK SC Black", "Noto Sans SC", "Source Han Sans SC", sans-serif'),
         stroke_width=args.stroke_width or cover_cfg.get("strokeWidth", 19),
-        face_y_vertical=args.face_y_vertical or cover_cfg.get("faceYVertical", "44%"),
-        face_y_horizontal=args.face_y_horizontal or cover_cfg.get("faceYHorizontal", "62%"),
-        face_y_widescreen=args.face_y_widescreen or cover_cfg.get("faceYWidescreen", "36%"),
+        face_y_vertical=args.face_y_vertical or cover_cfg.get("faceYVertical", "24%"),
+        face_y_horizontal=args.face_y_horizontal or cover_cfg.get("faceYHorizontal", "22%"),
+        face_y_widescreen=args.face_y_widescreen or cover_cfg.get("faceYWidescreen", "22%"),
         max_kb=effective_max_kb,
         chrome_path=args.chrome,
         debug_safe_zone=args.debug_safe_zone,

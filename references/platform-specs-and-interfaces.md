@@ -61,13 +61,13 @@ cp config.example.json config.local.json
 - `publish.youtubeCategory`：YouTube 视频分类 ID（科技/AI 商业博主默认 `"28"` Science & Technology，教育 `"27"`，默认人物博客 `"22"`）；
 - `publish.companionArticlePlatforms`：可选以图文文章形式同步的平台（如 `["CSDN"]`）；
 - `publish.xhsGroupName` / `xhsMinIntervalHours` / `xhsCoolingOffUntil`：小红书独立风控配置；
-- `cover`：个人品牌配色、字体、`faceYWidescreen`（默认 `"36%"`）与 `widescreenMaxKb`（默认 `1950` KB，确保 YouTube 2 MB 缩略图红线 0 报错）。
+- `cover`：个人品牌配色、字体、居中保头顶默认裁切位（`faceYVertical: "24%"`、`faceYHorizontal: "22%"`、`faceYWidescreen: "22%"`）与 `widescreenMaxKb`（默认 `1950` KB，确保 YouTube 2 MB 缩略图红线 0 报错）。
 
 ---
 
-## 四、 全网 13 平台双画幅路由、封面规格与发布能力对照表（v2.7.0）
+## 四、 全网 13 平台双画幅路由、封面规格与发布能力对照表（v2.10.0）
 
-> **封面顶部/底部 UI 留空硬安全区（v2.7.0）**：`3:4` 竖版顶部留空 **`>= 16%`**、底部留空 **`>= 16%`**（避开主页 `置顶` 角标与 `▷ 播放量` 撞字）；`4:3` 横版顶部 `>= 10%` / 底部 `>= 12%`；`16:9` 宽屏顶部 `>= 10%` / 底部 `>= 13%` + 居中左右 `>= 260px`。`render_cover.py` 支持 `--debug-safe-zone` 输出红虚线安全区验证图。
+> **封面构图、底图与精确边距硬标（v2.10.0）**：三规格统一要求**强档美颜校色 + 双目睁开表情自然 + 人物严格水平居中 + 露上半身 + 头顶留一拳（机位过近自动跨期借图）+ 严禁标题区背景虚化**；`3:4` 竖版上标题距顶蓝框 **`36px`（字顶 `4.7%`）**、下标题底沿 **`12.85%`（`160px`，避播放量角标）** 并通过 `getBBox()` 动态撑满宽；`16:9` 宽屏**上下标题水平居中且距上下蓝框统一 `36px`**（左右留 `>= 260px`）；`4:3` 横版顶 `>= 10%` / 底 `>= 12%`。封面审核与标题/描述审核执行**双锁独立阻断门禁**。`render_cover.py` 支持 `--debug-safe-zone` 输出红虚线参考线验证图。
 
 ### A. 6 大核心主力视频平台（抖音与 YouTube 并列 Tier 1 第一优先级）
 

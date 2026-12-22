@@ -90,9 +90,9 @@
     "highlightFill": "#FF2620",
     "fontFamily": "\"Noto Sans CJK SC Black\", \"Noto Sans SC\", \"Source Han Sans SC\", sans-serif",
     "strokeWidth": 19,
-    "faceYVertical": "44%",
-    "faceYHorizontal": "62%",
-    "faceYWidescreen": "36%",
+    "faceYVertical": "24%",
+    "faceYHorizontal": "22%",
+    "faceYWidescreen": "22%",
     "widescreenMaxKb": 1950,
     "platformOrientations": {
       "Youtube": "widescreen",
