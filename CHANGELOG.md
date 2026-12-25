@@ -4,6 +4,15 @@
 
 ---
 
+## [v2.11.0] - 2026-12-25
+
+### Added & Upgraded (Post-Cut Speech Calibration Gate + Direct Topic Cover Copy + Per-Platform Live Progress Reporting)
+- **定轨后实录口径校准门禁**：封面大字定稿与全平台文案封板前，强制对照剪辑定轨后的实录字幕与总长做口径校准（核对实际讲到的模型/步骤数量与章节时间轴），彻底根治初稿 vs 脱稿实录口径漂移导致封面返工的问题。
+- **封面大字优先尊重原选题直球痛点句**：当原选题本身已是强冲突、强共鸣的直球问句时，优先精炼保留原句拆成上下两行，不再画蛇添足另起平庸抽象短语。
+- **串行分级分发 × 单平台即刻播报 + 4 分钟扫码超时提醒**：串行发布每完成 1 个平台立刻单独汇报 1 条实时进度（附 `publishId` 与 5 分钟置顶首评提醒）；本机平台上传停留 `doing` 超过 4 分钟时主动提醒检查客户端扫码验证；支持一句话指定全平台统一 `scheduledTime` 定时发布。
+
+---
+
 ## [v2.10.0] - 2026-12-22
 
 ### Added & Upgraded (Calibrated 3:4 & 16:9 36px Cover Geometry + Beauty/Headroom/No-Blur Cover Rules + Two-Key Approval Gate)
